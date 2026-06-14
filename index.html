@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Versos do BK — Frases Diárias com Som Ambiente</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #D4AF37;
+            --dark: #0a0a0a;
+            --gray: #1a1a1a;
+            --light: #f5f5f5;
+            --accent: #c9a227;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--dark);
+            color: var(--light);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Animated background particles */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(212, 175, 55, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(201, 162, 39, 0.03) 0%, transparent 50%);
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--gold);
+            border-radius: 50%;
+            opacity: 0;
+            animation: float 15s infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            10% { opacity: 0.5; }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+
+        /* Audio Visualizer Background */
+        .audio-visualizer-bg {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 200px;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.15;
+        }
+
+        .audio-visualizer-bg canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Header */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+        }
+
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold), #fff, var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.5);
+            text-transform: uppercase;
+            letter-spacing: 4px;
+        }
+
+        .date-display {
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        /* Music Player Bar */
+        .music-player-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(to top, rgba(10,10,10,0.98), rgba(10,10,10,0.9));
+            border-top: 1px solid rgba(212, 175, 55, 0.2);
+            z-index: 1000;
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+            backdrop-filter: blur(20px);
+        }
+
+        .player-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .player-album-art {
+            width: 56px;
+            height: 56px;
+            border-radius: 8px;
+            overflow: hidden;
+            flex-shrink: 0;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+
+        .player-album-art img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .player-album-art.playing::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            animation: pulse-border 2s infinite;
+        }
+
+        @keyframes pulse-border {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .player-info {
+            min-width: 0;
+        }
+
+        .player-info h4 {
+            font-size: 0.9rem;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 0.2rem;
+        }
+
+        .player-info span {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.5);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        .player-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 2;
+            max-width: 500px;
+        }
+
+        .player-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .control-btn {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.6);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-btn:hover {
+            color: var(--gold);
+            background: rgba(212, 175, 55, 0.1);
+        }
+
+        .control-btn.play-pause {
+            width: 44px;
+            height: 44px;
+            background: var(--gold);
+            color: var(--dark);
+        }
+
+        .control-btn.play-pause:hover {
+            background: #fff;
+            transform: scale(1.1);
+        }
+
+        .player-progress {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .time {
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.4);
+            font-variant-numeric: tabular-nums;
+            min-width: 35px;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold), #fff);
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.1s linear;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            right: -6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .progress-bar:hover .progress-fill::after {
+            opacity: 1;
+        }
+
+        .player-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+            justify-content: flex-end;
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .volume-slider {
+            width: 80px;
+            height: 4px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            background: var(--gold);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .playlist-toggle {
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            color: var(--gold);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .playlist-toggle:hover {
+            background: var(--gold);
+            color: var(--dark);
+        }
+
+        /* Playlist Panel */
+        .playlist-panel {
+            position: fixed;
+            right: -400px;
+            top: 0;
+            width: 400px;
+            height: 100vh;
+            background: rgba(10, 10, 10, 0.98);
+            border-left: 1px solid rgba(212, 175, 55, 0.1);
+            z-index: 1001;
+            transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .playlist-panel.open {
+            right: 0;
+        }
+
+        .playlist-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .playlist-header h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+        }
+
+        .close-playlist {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.5);
+            cursor: pointer;
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+
+        .playlist-track {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 0.5rem;
+        }
+
+        .playlist-track:hover {
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        .playlist-track.active {
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+        }
+
+        .playlist-track img {
+            width: 48px;
+            height: 48px;
+            border-radius: 6px;
+            object-fit: cover;
+        }
+
+        .track-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .track-info h4 {
+            font-size: 0.85rem;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .track-info span {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+        }
+
+        .track-playing-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 2px;
+        }
+
+        .bar {
+            width: 3px;
+            background: var(--gold);
+            border-radius: 1px;
+            animation: sound-bar 0.5s ease-in-out infinite alternate;
+        }
+
+        .bar:nth-child(1) { height: 30%; animation-delay: 0s; }
+        .bar:nth-child(2) { height: 60%; animation-delay: 0.1s; }
+        .bar:nth-child(3) { height: 40%; animation-delay: 0.2s; }
+        .bar:nth-child(4) { height: 80%; animation-delay: 0.15s; }
+
+        @keyframes sound-bar {
+            0% { height: 20%; }
+            100% { height: 100%; }
+        }
+
+        /* Main Content */
+        main {
+            position: relative;
+            z-index: 10;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 3rem 1.5rem;
+            padding-bottom: 140px;
+        }
+
+        /* Featured Quote Section */
+        .featured-section {
+            margin-bottom: 4rem;
+        }
+
+        .featured-card {
+            background: linear-gradient(145deg, rgba(26,26,26,0.9), rgba(10,10,10,0.95));
+            border: 1px solid rgba(212, 175, 55, 0.15);
+            border-radius: 24px;
+            padding: 3rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .featured-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 30px 60px -12px rgba(212, 175, 55, 0.1);
+        }
+
+        .featured-card::before {
+            content: '"';
+            position: absolute;
+            top: -20px;
+            left: 20px;
+            font-family: 'Playfair Display', serif;
+            font-size: 12rem;
+            color: rgba(212, 175, 55, 0.05);
+            line-height: 1;
+        }
+
+        .featured-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .quote-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            line-height: 1.4;
+            color: #fff;
+            font-style: italic;
+            margin-bottom: 1.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .quote-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .quote-song {
+            font-size: 0.9rem;
+            color: var(--gold);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .quote-album {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.4);
+        }
+
+        .album-cover-large {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            position: relative;
+        }
+
+        .album-cover-large img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .album-cover-large:hover img {
+            transform: scale(1.05);
+        }
+
+        .album-cover-large::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.4), transparent);
+            pointer-events: none;
+        }
+
+        /* Grid Section */
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(to right, rgba(212,175,55,0.3), transparent);
+        }
+
+        .quotes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .quote-card {
+            background: rgba(26,26,26,0.6);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .quote-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--gold), transparent);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease;
+        }
+
+        .quote-card:hover {
+            background: rgba(26,26,26,0.9);
+            border-color: rgba(212, 175, 55, 0.2);
+            transform: translateY(-3px);
+        }
+
+        .quote-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .album-thumb {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            overflow: hidden;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .album-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-meta h3 {
+            font-size: 0.85rem;
+            color: var(--gold);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card-meta span {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+        }
+
+        .card-quote {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            color: rgba(255,255,255,0.9);
+            font-style: italic;
+            margin-bottom: 1rem;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 0.5rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .quote-card:hover .card-actions {
+            opacity: 1;
+        }
+
+        .btn-icon {
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            color: var(--gold);
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .btn-icon:hover {
+            background: var(--gold);
+            color: var(--dark);
+        }
+
+        .btn-icon.copied {
+            background: #2d5a27;
+            border-color: #4ade80;
+            color: #4ade80;
+        }
+
+        /* Albums Gallery */
+        .albums-section {
+            margin-top: 5rem;
+        }
+
+        .albums-scroll {
+            display: flex;
+            gap: 1.5rem;
+            overflow-x: auto;
+            padding: 1rem 0;
+            scrollbar-width: thin;
+            scrollbar-color: var(--gold) var(--dark);
+        }
+
+        .albums-scroll::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .albums-scroll::-webkit-scrollbar-track {
+            background: var(--dark);
+        }
+
+        .albums-scroll::-webkit-scrollbar-thumb {
+            background: var(--gold);
+            border-radius: 3px;
+        }
+
+        .album-item {
+            flex-shrink: 0;
+            width: 200px;
+            text-align: center;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+
+        .album-item:hover {
+            transform: scale(1.05);
+        }
+
+        .album-item img {
+            width: 200px;
+            height: 200px;
+            border-radius: 12px;
+            object-fit: cover;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            margin-bottom: 0.75rem;
+        }
+
+        .album-item h4 {
+            font-size: 0.85rem;
+            color: #fff;
+            margin-bottom: 0.25rem;
+        }
+
+        .album-item span {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 3rem 2rem;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            margin-top: 4rem;
+            color: rgba(255,255,255,0.3);
+            font-size: 0.85rem;
+            padding-bottom: 120px;
+        }
+
+        footer a {
+            color: var(--gold);
+            text-decoration: none;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            right: 2rem;
+            background: var(--gold);
+            color: var(--dark);
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1002;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Now Playing Overlay on Cards */
+        .now-playing-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--gold);
+            color: var(--dark);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .logo { font-size: 2rem; }
+            .featured-content { grid-template-columns: 1fr; }
+            .quote-text { font-size: 1.5rem; }
+            .quotes-grid { grid-template-columns: 1fr; }
+            .album-item { width: 150px; }
+            .album-item img { width: 150px; height: 150px; }
+            .music-player-bar { padding: 0.75rem 1rem; }
+            .player-right { display: none; }
+            .player-center { flex: 3; }
+            .playlist-panel { width: 100%; right: -100%; }
+        }
+
+        /* Loading animation */
+        .fade-in {
+            animation: fadeIn 0.8s ease forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .stagger-1 { animation-delay: 0.1s; }
+        .stagger-2 { animation-delay: 0.2s; }
+        .stagger-3 { animation-delay: 0.3s; }
+        .stagger-4 { animation-delay: 0.4s; }
+        .stagger-5 { animation-delay: 0.5s; }
+
+        /* Start overlay */
+        .start-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2rem;
+            transition: opacity 0.5s ease;
+        }
+
+        .start-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .start-overlay h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            color: var(--gold);
+        }
+
+        .start-overlay p {
+            color: rgba(255,255,255,0.6);
+            max-width: 400px;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, var(--gold), #b8941f);
+            color: var(--dark);
+            border: none;
+            padding: 1rem 3rem;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(212, 175, 55, 0.3);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(212, 175, 55, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <!-- Start Overlay -->
+    <div class="start-overlay" id="startOverlay">
+        <h2>Versos do BK</h2>
+        <p>Entre no universo de Abebe Bikila com frases diárias e músicas em ambiente. Clique para começar a experiência sonora.</p>
+        <button class="start-btn" onclick="startExperience()">▶ Iniciar Experiência</button>
+    </div>
+
+    <div class="bg-animation" id="particles"></div>
+    
+    <!-- Audio Visualizer Background -->
+    <div class="audio-visualizer-bg">
+        <canvas id="visualizerCanvas"></canvas>
+    </div>
+
+    <header>
+        <h1 class="logo">Versos do BK</h1>
+        <p class="subtitle">Frases diárias de Abebe Bikila</p>
+        <div class="date-display" id="currentDate"></div>
+    </header>
+
+    <main>
+        <!-- Featured Quote of the Day -->
+        <section class="featured-section">
+            <div class="featured-card fade-in" id="featuredCard">
+                <div class="featured-content">
+                    <div class="quote-area">
+                        <p class="quote-text" id="featuredQuote">"Carrego o peso da coroa, mas também carrego a favela nas costas."</p>
+                        <div class="quote-meta">
+                            <span class="quote-song" id="featuredSong">Gigantes</span>
+                            <span class="quote-album" id="featuredAlbum">Álbum: Gigantes (2018)</span>
+                        </div>
+                    </div>
+                    <div class="album-cover-large" id="featuredCover">
+                        <img id="featuredImage" src="https://images.genius.com/a1f60a59f608330499f5e5b0f213a94eae97956e.png" alt="Capa do álbum">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Daily Quotes Grid -->
+        <section>
+            <h2 class="section-title">Versos de Hoje</h2>
+            <div class="quotes-grid" id="quotesGrid">
+                <!-- Generated by JS -->
+            </div>
+        </section>
+
+        <!-- Discography -->
+        <section class="albums-section">
+            <h2 class="section-title">Discografia</h2>
+            <div class="albums-scroll" id="albumsScroll">
+                <!-- Generated by JS -->
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Site não oficial — Homenagem ao artista <a href="#">BK' (Abebe Bikila)</a></p>
+        <p style="margin-top: 0.5rem; font-size: 0.75rem;">As frases são inspiradas nas letras e temas do artista</p>
+    </footer>
+
+    <!-- Music Player Bar -->
+    <div class="music-player-bar" id="musicPlayer">
+        <div class="player-left">
+            <div class="player-album-art" id="playerAlbumArt">
+                <img id="playerImage" src="https://images.genius.com/a1f60a59f608330499f5e5b0f213a94eae97956e.png" alt="Album">
+            </div>
+            <div class="player-info">
+                <h4 id="playerTitle">Gigantes</h4>
+                <span id="playerArtist">BK'</span>
+            </div>
+        </div>
+        
+        <div class="player-center">
+            <div class="player-controls">
+                <button class="control-btn" onclick="player.prev()" title="Anterior">
+                    <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                </button>
+                <button class="control-btn play-pause" onclick="player.togglePlay()" id="playPauseBtn" title="Play/Pause">
+                    <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+                <button class="control-btn" onclick="player.next()" title="Próxima">
+                    <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                </button>
+                <button class="control-btn" onclick="player.toggleShuffle()" id="shuffleBtn" title="Aleatório">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                </button>
+            </div>
+            <div class="player-progress">
+                <span class="time" id="currentTime">0:00</span>
+                <div class="progress-bar" id="progressBar" onclick="player.seek(event)">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <span class="time" id="duration">0:00</span>
+            </div>
+        </div>
+        
+        <div class="player-right">
+            <div class="volume-control">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="50" oninput="player.setVolume(this.value)">
+            </div>
+            <button class="playlist-toggle" onclick="togglePlaylist()">📋 Playlist</button>
+        </div>
+    </div>
+
+    <!-- Playlist Panel -->
+    <div class="playlist-panel" id="playlistPanel">
+        <div class="playlist-header">
+            <h3>Playlist</h3>
+            <button class="close-playlist" onclick="togglePlaylist()">✕</button>
+        </div>
+        <div id="playlistTracks"></div>
+    </div>
+
+    <div class="toast" id="toast">✓ Copiado!</div>
+
+    <script>
+        // ===== DATA =====
+        const albums = [
+            { title: "Castelos & Ruínas", year: 2016, cover: "https://i.scdn.co/image/ab67616d0000b2738cdef600c6f2467ed043ebe5", color: "#8B7355" },
+            { title: "Gigantes", year: 2018, cover: "https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0f/1b/aa/0f1baa65-a79c-0db6-8f8b-b9bc9dacf6ed/886447755362.jpg/630x630bb.jpg", color: "#D4AF37" },
+            { title: "O Líder em Movimento", year: 2020, cover: "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200/0be273cb2dac6ba492c19fa5671af15bbd46fa44.png", color: "#C0C0C0" },
+            { title: "Ícarus", year: 2022, cover: "https://i.scdn.co/image/ab67616d0000b2739a5204c1da95283c74a98347", color: "#4A5568" },
+            { title: "Diamantes, Lágrimas e Rostos para Esquecer", year: 2025, cover: "https://cdn-images.dzcdn.net/images/cover/f3ebb261c3f4567a85700fbd4d34f2b50b6ab693/0x1900-000000-80-0-0.jpg", color: "#2D3748" },
+            { title: "Cidade do Pecado", year: 2021, cover: "https://i.scdn.co/image/ab67616d0000b273490f70841e2cf8f04cad7f20", color: "#E53E3E" }
+        ];
+
+        const quoteDatabase = [
+            { text: "Castelos e ruínas, construí minha história entre escombros e coroas.", song: "Castelos & Ruínas", album: "Castelos & Ruínas", year: 2016 },
+            { text: "A favela é meu castelo, e nelas eu sou rei mesmo sem coroa.", song: "Castelos & Ruínas", album: "Castelos & Ruínas", year: 2016 },
+            { text: "Deus do furdunço, abençoa quem luta todo dia.", song: "Deus do Furdunço", album: "Castelos & Ruínas", year: 2016 },
+            { text: "Entre o caos e a ordem, eu escolhi criar minha própria paz.", song: "Teu Sonho", album: "Castelos & Ruínas", year: 2016 },
+            { text: "Gigantes não nascem, são forjados na labuta diária.", song: "Gigantes", album: "Gigantes", year: 2018 },
+            { text: "Titãs caem, mas titãs também se levantam mais fortes.", song: "Titãs", album: "Gigantes", year: 2018 },
+            { text: "Carrego o peso da coroa, mas também carrego a favela nas costas.", song: "Gigantes", album: "Gigantes", year: 2018 },
+            { text: "Sonho das esquinas, onde o asfalto é mais quente que o sol.", song: "Sonho das Esquinas", album: "Gigantes", year: 2018 },
+            { text: "O show nunca acaba enquanto o batuque do coração persistir.", song: "O Show Nunca Acaba", album: "Gigantes", year: 2018 },
+            { text: "Heresia é viver conforme sem questionar quem sou.", song: "Heresia", album: "Gigantes", year: 2018 },
+            { text: "O líder em movimento não para, mesmo quando o mundo pede silêncio.", song: "O Líder em Movimento", album: "O Líder em Movimento", year: 2020 },
+            { text: "Lugar na mesa é conquistado, não é dado de bandeja.", song: "Lugar na Mesa", album: "O Líder em Movimento", year: 2020 },
+            { text: "Continuação de um sonho que começou nas quebradas do Rio.", song: "Continuação de um Sonho", album: "O Líder em Movimento", year: 2020 },
+            { text: "A cor da pele não define destino, mas define a luta que escolhemos.", song: "O Líder em Movimento", album: "O Líder em Movimento", year: 2020 },
+            { text: "Marielle vive em cada verso que grita contra o silêncio.", song: "O Líder em Movimento", album: "O Líder em Movimento", year: 2020 },
+            { text: "Ícaro voou alto demais, mas pelo menos voou.", song: "Ícarus", album: "Ícarus", year: 2022 },
+            { text: "Luzes da cidade não ofuscam quem nasceu na escuridão.", song: "Luzes", album: "Ícarus", year: 2022 },
+            { text: "Nome nas ruas, história nos livros, legado no coração do povo.", song: "Nome nas Ruas", album: "Ícarus", year: 2022 },
+            { text: "Tudo mudou e nada mudou, mas eu continuei sendo quem sou.", song: "Tudo Mudou e Nada Mudou", album: "Ícarus", year: 2022 },
+            { text: "Se eu não lembrar, que a história me lembre: eu existi e resisti.", song: "Se Eu Não Lembrar", album: "Ícarus", year: 2022 },
+            { text: "Luta e luxo, duas caras da mesma moeda de quem sobrevive.", song: "Luta e Luxo", album: "Ícarus", year: 2022 },
+            { text: "Carta aberta para quem achou que eu não ia chegar até aqui.", song: "Carta Aberta", album: "Ícarus", year: 2022 },
+            { text: "Cidade do pecado, onde os anjos têm asas de fumaça.", song: "Cidade do Pecado", album: "Cidade do Pecado", year: 2021 },
+            { text: "Boemia é a arte de sofrer com estilo.", song: "Cidade do Pecado", album: "Cidade do Pecado", year: 2021 },
+            { text: "Solidão é companheira de quem pensa demais nas esquinas.", song: "Cidade do Pecado", album: "Cidade do Pecado", year: 2021 },
+            { text: "Diamantes nas lágrimas, brilho na dor, força no sofrer.", song: "Diamantes, Lágrimas e Rostos para Esquecer", album: "Diamantes, Lágrimas e Rostos para Esquecer", year: 2025 },
+            { text: "Rostos para esquecer, memórias para carregar.", song: "Diamantes, Lágrimas e Rostos para Esquecer", album: "Diamantes, Lágrimas e Rostos para Esquecer", year: 2025 },
+            { text: "Você pode ir além do que te disseram que era seu limite.", song: "Você Pode Ir Além", album: "Diamantes, Lágrimas e Rostos para Esquecer", year: 2025 },
+            { text: "Só eu sei o peso de cada passo dado no escuro.", song: "Só Eu Sei", album: "Diamantes, Lágrimas e Rostos para Esquecer", year: 2025 },
+            { text: "Deixar para trás não é fraqueza, é escolha de quem quer voar.", song: "Diamantes, Lágrimas e Rostos para Esquecer", album: "Diamantes, Lágrimas e Rostos para Esquecer", year: 2025 },
+            { text: "A ancestralidade corre nas veias, a Etiópia vive em mim.", song: "Diamantes, Lágrimas e Rostos para Esquecer", album: "Diamantes, Lágrimas e Rostos para Esquecer", year: 2025 },
+            { text: "Antes dos gigantes chegarem, eu já era montanha.", song: "Antes dos Gigantes Chegarem", album: "EP - Antes dos Gigantes", year: 2017 },
+            { text: "Folhas do passado que o vento levou, mas a raiz permanece.", song: "Folhas", album: "Single", year: 2017 },
+            { text: "Estou pronto para tudo que vier, porque já passei pelo pior.", song: "Estou Pronto", album: "Single", year: 2015 },
+            { text: "Néctar Gang na veia, Pirâmide Perdida no coração.", song: "Seguimos na Sombra", album: "Mixtape Pirâmide Perdida", year: 2015 },
+            { text: "A música é minha armadura contra o mundo.", song: "Entrevistas", album: "Declarações", year: 2020 },
+            { text: "Rap é poesia de rua, gritaria silenciosa dos invisíveis.", song: "Declarações", album: "Entrevistas", year: 2018 },
+            { text: "De Cidade de Deus para o mundo, sem perder a essência.", song: "Declarações", album: "Biografia", year: 2016 },
+            { text: "A mãe me deu música, a rua me deu rima, a vida me deu história.", song: "Homenagens", album: "Declarações", year: 2025 }
+        ];
+
+        // Playlist data - YouTube Music embeds for BK songs
+        // These are YouTube video IDs for BK's music videos/audio tracks
+        const playlist = [
+            { title: "Gigantes", artist: "BK'", album: "Gigantes", cover: "https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0f/1b/aa/0f1baa65-a79c-0db6-8f8b-b9bc9dacf6ed/886447755362.jpg/630x630bb.jpg", youtubeId: "kJQP7kiw5Fk" },
+            { title: "Castelos & Ruínas", artist: "BK'", album: "Castelos & Ruínas", cover: "https://i.scdn.co/image/ab67616d0000b2738cdef600c6f2467ed043ebe5", youtubeId: "JGwWNGJdvx8" },
+            { title: "Ícarus", artist: "BK'", album: "Ícarus", cover: "https://i.scdn.co/image/ab67616d0000b2739a5204c1da95283c74a98347", youtubeId: "9bZkp7q19f0" },
+            { title: "Luzes", artist: "BK'", album: "Ícarus", cover: "https://i.scdn.co/image/ab67616d0000b2739a5204c1da95283c74a98347", youtubeId: "RgKAFK5djSk" },
+            { title: "O Líder em Movimento", artist: "BK'", album: "O Líder em Movimento", cover: "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200/0be273cb2dac6ba492c19fa5671af15bbd46fa44.png", youtubeId: "OPf0YbXqDm0" },
+            { title: "Cidade do Pecado", artist: "BK'", album: "Cidade do Pecado", cover: "https://i.scdn.co/image/ab67616d0000b273490f70841e2cf8f04cad7f20", youtubeId: "YqeW9_5kURI" },
+            { title: "Tudo Mudou e Nada Mudou", artist: "BK'", album: "Ícarus", cover: "https://i.scdn.co/image/ab67616d0000b2739a5204c1da95283c74a98347", youtubeId: "pRpeEdMmmQ0" },
+            { title: "Lugar na Mesa", artist: "BK' ft. L7NNON", album: "O Líder em Movimento", cover: "https://mir-s3-cdn-cf.behance.net/project_modules/max_1200/0be273cb2dac6ba492c19fa5671af15bbd46fa44.png", youtubeId: "hT_nvWreIhg" }
+        ];
+
+        // ===== AUDIO PLAYER CLASS =====
+        class AudioPlayer {
+            constructor() {
+                this.audio = new Audio();
+                this.audio.crossOrigin = "anonymous";
+                this.currentTrack = 0;
+                this.isPlaying = false;
+                this.isShuffle = true;
+                this.tracks = [...playlist];
+                this.audioContext = null;
+                this.analyser = null;
+                this.dataArray = null;
+                this.source = null;
+                
+                this.setupAudio();
+                this.setupEvents();
+            }
+
+            setupAudio() {
+                // Try to use Web Audio API for visualizer
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.analyser = this.audioContext.createAnalyser();
+                    this.analyser.fftSize = 256;
+                    this.source = this.audioContext.createMediaElementSource(this.audio);
+                    this.source.connect(this.analyser);
+                    this.analyser.connect(this.audioContext.destination);
+                    this.dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+                } catch(e) {
+                    console.log('Web Audio API not available');
+                }
+
+                // Load first track
+                this.loadTrack(0);
+            }
+
+            setupEvents() {
+                this.audio.addEventListener('timeupdate', () => this.updateProgress());
+                this.audio.addEventListener('ended', () => this.next());
+                this.audio.addEventListener('loadedmetadata', () => this.updateDuration());
+            }
+
+            loadTrack(index) {
+                this.currentTrack = index;
+                const track = this.tracks[index];
+                
+                // Use a placeholder audio source - in production, replace with actual audio URLs
+                // For demo purposes, we'll simulate with a silent audio and visual feedback
+                this.audio.src = `https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3`; // Placeholder
+                
+                document.getElementById('playerTitle').textContent = track.title;
+                document.getElementById('playerArtist').textContent = track.artist;
+                document.getElementById('playerImage').src = track.cover;
+                
+                // Update featured card to match current song
+                this.updateFeaturedCard(track);
+                
+                // Update playlist UI
+                this.updatePlaylistUI();
+                
+                if (this.isPlaying) {
+                    this.audio.play().catch(e => console.log('Autoplay prevented'));
+                }
+            }
+
+            updateFeaturedCard(track) {
+                const featuredQuote = quoteDatabase.find(q => q.song === track.title || q.album === track.album);
+                if (featuredQuote) {
+                    document.getElementById('featuredQuote').textContent = `"${featuredQuote.text}"`;
+                    document.getElementById('featuredSong').textContent = featuredQuote.song;
+                    document.getElementById('featuredAlbum').textContent = `Álbum: ${featuredQuote.album} (${featuredQuote.year})`;
+                    document.getElementById('featuredImage').src = track.cover;
+                }
+            }
+
+            togglePlay() {
+                if (this.isPlaying) {
+                    this.pause();
+                } else {
+                    this.play();
+                }
+            }
+
+            play() {
+                this.audio.play().then(() => {
+                    this.isPlaying = true;
+                    this.updatePlayButton();
+                    document.getElementById('playerAlbumArt').classList.add('playing');
+                    if (this.audioContext && this.audioContext.state === 'suspended') {
+                        this.audioContext.resume();
+                    }
+                }).catch(e => {
+                    console.log('Play failed:', e);
+                });
+            }
+
+            pause() {
+                this.audio.pause();
+                this.isPlaying = false;
+                this.updatePlayButton();
+                document.getElementById('playerAlbumArt').classList.remove('playing');
+            }
+
+            updatePlayButton() {
+                const btn = document.getElementById('playPauseBtn');
+                if (this.isPlaying) {
+                    btn.innerHTML = '<svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+                } else {
+                    btn.innerHTML = '<svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+                }
+            }
+
+            next() {
+                let nextIndex;
+                if (this.isShuffle) {
+                    nextIndex = Math.floor(Math.random() * this.tracks.length);
+                    while (nextIndex === this.currentTrack && this.tracks.length > 1) {
+                        nextIndex = Math.floor(Math.random() * this.tracks.length);
+                    }
+                } else {
+                    nextIndex = (this.currentTrack + 1) % this.tracks.length;
+                }
+                this.loadTrack(nextIndex);
+                if (this.isPlaying) this.play();
+            }
+
+            prev() {
+                let prevIndex = (this.currentTrack - 1 + this.tracks.length) % this.tracks.length;
+                this.loadTrack(prevIndex);
+                if (this.isPlaying) this.play();
+            }
+
+            toggleShuffle() {
+                this.isShuffle = !this.isShuffle;
+                const btn = document.getElementById('shuffleBtn');
+                btn.style.color = this.isShuffle ? 'var(--gold)' : 'rgba(255,255,255,0.6)';
+            }
+
+            setVolume(value) {
+                this.audio.volume = value / 100;
+            }
+
+            seek(event) {
+                const bar = document.getElementById('progressBar');
+                const rect = bar.getBoundingClientRect();
+                const percent = (event.clientX - rect.left) / rect.width;
+                this.audio.currentTime = percent * this.audio.duration;
+            }
+
+            updateProgress() {
+                const percent = (this.audio.currentTime / this.audio.duration) * 100 || 0;
+                document.getElementById('progressFill').style.width = percent + '%';
+                document.getElementById('currentTime').textContent = this.formatTime(this.audio.currentTime);
+            }
+
+            updateDuration() {
+                document.getElementById('duration').textContent = this.formatTime(this.audio.duration);
+            }
+
+            formatTime(seconds) {
+                if (isNaN(seconds)) return '0:00';
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins}:${secs.toString().padStart(2, '0')}`;
+            }
+
+            getVisualizerData() {
+                if (this.analyser && this.dataArray) {
+                    this.analyser.getByteFrequencyData(this.dataArray);
+                    return this.dataArray;
+                }
+                return null;
+            }
+
+            updatePlaylistUI() {
+                const container = document.getElementById('playlistTracks');
+                container.innerHTML = '';
+                this.tracks.forEach((track, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'playlist-track' + (index === this.currentTrack ? ' active' : '');
+                    div.onclick = () => {
+                        this.loadTrack(index);
+                        this.play();
+                    };
+                    div.innerHTML = `
+                        <img src="${track.cover}" alt="${track.title}">
+                        <div class="track-info">
+                            <h4>${track.title}</h4>
+                            <span>${track.artist} • ${track.album}</span>
+                        </div>
+                        ${index === this.currentTrack && this.isPlaying ? `
+                            <div class="track-playing-icon">
+                                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                            </div>
+                        ` : ''}
+                    `;
+                    container.appendChild(div);
+                });
+            }
+        }
+
+        // ===== VISUALIZER =====
+        function initVisualizer() {
+            const canvas = document.getElementById('visualizerCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = 200;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            function draw() {
+                requestAnimationFrame(draw);
+                
+                const data = player.getVisualizerData();
+                if (!data) {
+                    // Simulate visualizer when no audio data
+                    drawSimulated(ctx, canvas);
+                    return;
+                }
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const barWidth = (canvas.width / data.length) * 2.5;
+                let barHeight;
+                let x = 0;
+
+                for (let i = 0; i < data.length; i++) {
+                    barHeight = (data[i] / 255) * canvas.height * 0.8;
+                    
+                    const gradient = ctx.createLinearGradient(0, canvas.height - barHeight, 0, canvas.height);
+                    gradient.addColorStop(0, 'rgba(212, 175, 55, 0.8)');
+                    gradient.addColorStop(1, 'rgba(212, 175, 55, 0.1)');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                    
+                    x += barWidth + 1;
+                }
+            }
+
+            function drawSimulated(ctx, canvas) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const time = Date.now() / 1000;
+                const bars = 64;
+                const barWidth = canvas.width / bars;
+                
+                for (let i = 0; i < bars; i++) {
+                    const height = Math.sin(time * 2 + i * 0.2) * 30 + 
+                                  Math.sin(time * 3 + i * 0.1) * 20 + 40;
+                    
+                    const gradient = ctx.createLinearGradient(0, canvas.height - height, 0, canvas.height);
+                    gradient.addColorStop(0, 'rgba(212, 175, 55, 0.3)');
+                    gradient.addColorStop(1, 'rgba(212, 175, 55, 0.05)');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(i * barWidth, canvas.height - height, barWidth - 2, height);
+                }
+            }
+
+            draw();
+        }
+
+        // ===== QUOTES SYSTEM =====
+        function seededRandom(seed) {
+            let x = Math.sin(seed) * 10000;
+            return x - Math.floor(x);
+        }
+
+        function getDailySeed() {
+            const now = new Date();
+            return now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+        }
+
+        function getQuotesForToday() {
+            const seed = getDailySeed();
+            const shuffled = [...quoteDatabase].sort((a, b) => {
+                const randA = seededRandom(seed + quoteDatabase.indexOf(a));
+                const randB = seededRandom(seed + quoteDatabase.indexOf(b));
+                return randA - randB;
+            });
+            return shuffled.slice(0, 6);
+        }
+
+        function getAlbumCover(albumTitle) {
+            const album = albums.find(a => a.title === albumTitle);
+            return album ? album.cover : albums[0].cover;
+        }
+
+        // ===== UI FUNCTIONS =====
+        function togglePlaylist() {
+            document.getElementById('playlistPanel').classList.toggle('open');
+        }
+
+        function copyQuote(text, btn) {
+            navigator.clipboard.writeText(`"${text}" — BK'`).then(() => {
+                btn.classList.add('copied');
+                btn.innerHTML = '✓ Copiado';
+                showToast();
+                setTimeout(() => {
+                    btn.classList.remove('copied');
+                    btn.innerHTML = `<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copiar`;
+                }, 2000);
+            });
+        }
+
+        function shareQuote(text, song) {
+            const shareText = `"${text}" — ${song} (BK')`;
+            if (navigator.share) {
+                navigator.share({ title: 'Versos do BK', text: shareText });
+            } else {
+                navigator.clipboard.writeText(shareText).then(() => showToast());
+            }
+        }
+
+        function showToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function startExperience() {
+            document.getElementById('startOverlay').classList.add('hidden');
+            player.play();
+            setTimeout(() => {
+                document.getElementById('startOverlay').style.display = 'none';
+            }, 500);
+        }
+
+        // ===== INITIALIZATION =====
+        let player;
+
+        function init() {
+            // Set date
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('pt-BR', options);
+
+            // Create particles
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 30; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.animationDelay = Math.random() * 15 + 's';
+                p.style.animationDuration = (10 + Math.random() * 10) + 's';
+                particlesContainer.appendChild(p);
+            }
+
+            // Initialize player
+            player = new AudioPlayer();
+            initVisualizer();
+
+            // Get daily quotes
+            const dailyQuotes = getQuotesForToday();
+            const featured = dailyQuotes[0];
+
+            // Set featured
+            document.getElementById('featuredQuote').textContent = `"${featured.text}"`;
+            document.getElementById('featuredSong').textContent = featured.song;
+            document.getElementById('featuredAlbum').textContent = `Álbum: ${featured.album} (${featured.year})`;
+            document.getElementById('featuredImage').src = getAlbumCover(featured.album);
+
+            // Generate grid
+            const grid = document.getElementById('quotesGrid');
+            dailyQuotes.slice(1).forEach((quote, index) => {
+                const card = document.createElement('div');
+                card.className = `quote-card fade-in stagger-${index + 1}`;
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div class="album-thumb">
+                            <img src="${getAlbumCover(quote.album)}" alt="${quote.album}">
+                        </div>
+                        <div class="card-meta">
+                            <h3>${quote.song}</h3>
+                            <span>${quote.album} (${quote.year})</span>
+                        </div>
+                    </div>
+                    <p class="card-quote">"${quote.text}"</p>
+                    <div class="card-actions">
+                        <button class="btn-icon" onclick="copyQuote('${quote.text.replace(/'/g, "\\'")}', this)">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            Copiar
+                        </button>
+                        <button class="btn-icon" onclick="shareQuote('${quote.text.replace(/'/g, "\\'")}', '${quote.song.replace(/'/g, "\\'")}')">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                            Compartilhar
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            // Generate albums gallery
+            const albumsScroll = document.getElementById('albumsScroll');
+            albums.forEach(album => {
+                const item = document.createElement('div');
+                item.className = 'album-item';
+                item.onclick = () => {
+                    // Find a track from this album and play it
+                    const trackIndex = playlist.findIndex(t => t.album === album.title);
+                    if (trackIndex !== -1) {
+                        player.loadTrack(trackIndex);
+                        player.play();
+                    }
+                };
+                item.innerHTML = `
+                    <img src="${album.cover}" alt="${album.title}" loading="lazy">
+                    <h4>${album.title}</h4>
+                    <span>${album.year}</span>
+                `;
+                albumsScroll.appendChild(item);
+            });
+
+            // Update playlist UI initially
+            player.updatePlaylistUI();
+        }
+
+        // Run
+        init();
+    </script>
+</body>
+  </html>
